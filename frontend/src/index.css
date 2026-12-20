@@ -56,12 +56,31 @@
   }
 }
 
-/* Ensure dropdown options are readable in dark UI (Windows/Chrome).
-   Many browsers render <option> on a native white popup; forcing the
-   option text to dark prevents "white on white" invisible items. */
-@layer base {
-  select option { color: #111 !important; }
+@layer components {
+  .picker-trigger {
+    @apply flex w-full items-center gap-2 rounded-xl border border-white/15 bg-white/5 px-3 text-left text-sm font-medium text-white/90;
+    @apply hover:enabled:bg-white/10 focus-visible:outline-2 focus-visible:outline-cyan-300/60 aria-expanded:border-cyan-300/45 disabled:cursor-not-allowed disabled:opacity-50;
+  }
 
+  .picker-chevron {
+    @apply ml-auto shrink-0 text-white/60 motion-safe:transition-transform;
+  }
+  [aria-expanded="true"] > .picker-chevron { transform: rotate(180deg); }
+
+  .picker-option {
+    @apply flex min-h-11 w-full items-center gap-2 rounded-lg px-3 text-left text-sm text-white/75 md:pointer-fine:min-h-9;
+    @apply focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-cyan-300/60;
+  }
+  .picker-option:hover, .picker-option[data-active="true"] {
+    @apply bg-white/10 text-white;
+  }
+  .picker-option[aria-selected="true"], .picker-option[aria-current="true"],
+  [aria-selected="true"] > .picker-option {
+    @apply bg-cyan-400/15 font-semibold text-cyan-200;
+  }
+}
+
+@layer base {
   /* Theme-matched thin scrollbars (Firefox + Chromium/WebKit) */
   * {
     scrollbar-width: thin;

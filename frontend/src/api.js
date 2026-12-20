@@ -61,12 +61,13 @@ export function subscribeApiActivity(listener) {
 }
 
 // One-time cleanup of legacy token storage (cookie auth is now used).
-try { localStorage.removeItem('token') } catch {}
+try { localStorage.removeItem('token') } catch { /* Storage may be disabled. */ }
 
 api.interceptors.request.use((cfg) => {
   startTracking(cfg)
   const fyId = localStorage.getItem('fyId')
-  if (fyId) cfg.headers['X-Fy-Id'] = fyId
+  // A report may request a different FY without changing the app's selection.
+  if (fyId && !cfg.headers.has('X-Fy-Id')) cfg.headers['X-Fy-Id'] = fyId
   return cfg
 })
 
@@ -113,7 +114,7 @@ export async function switchFirm(firmId) {
 }
 
 export async function logout() {
-  try { await api.post('/auth/logout') } catch {}
+  try { await api.post('/auth/logout') } catch { /* Still clear local session state. */ }
   localStorage.removeItem('user')
   localStorage.removeItem('firmId')
   localStorage.removeItem('firmCtx')

@@ -7,9 +7,10 @@ import { api } from "../api";
 import { Card, Field, Input, glass } from "../components/primitives";
 import { formatINR } from "../utils/format";
 import ComboBox from "../components/combobox";
+import Picker from "../components/picker";
 import DataTable from "../components/table";
 import Pagination from "../components/pagination";
-import { Trash2 } from "lucide-react";
+import { Banknote, FilePenLine, Landmark, Smartphone, Trash2, Wallet } from "lucide-react";
 import { useToast } from "../components/toast";
 import EditOverlay from "../components/edit-overlay";
 
@@ -70,7 +71,7 @@ export default function BillReceive() {
       const url = new URL(window.location.href);
       const pid = url.searchParams.get('party_id');
       if (pid) setPartyFilter(Number(pid));
-    } catch (_) {}
+    } catch { /* Invalid links leave the party filter unset. */ }
   }, []);
 
   useEffect(() => {
@@ -285,7 +286,7 @@ export default function BillReceive() {
         if (cancelled) break;
         try {
           await fetchAndCacheSummary(id);
-        } catch (_) {}
+        } catch { /* A missing summary should not block the remaining bills. */ }
       }
     })();
     return () => { cancelled = true; };
@@ -433,17 +434,13 @@ export default function BillReceive() {
                   <Input type="number" value={rcvAmount} onChange={setRcvAmount} placeholder="0.00" />
                 </Field>
                 <Field label="Mode">
-                  <select
-                    className={`w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-white/20 ${glass} bg-black/20`}
-                    value={rcvMode}
-                    onChange={(e) => setRcvMode(e.target.value)}
-                  >
-                    <option value="CASH">Cash</option>
-                    <option value="BANK">Bank</option>
-                    <option value="UPI">UPI</option>
-                    <option value="CHEQUE">Cheque</option>
-                    <option value="OTHER">Other</option>
-                  </select>
+                  <Picker label="Mode" value={rcvMode} onChange={setRcvMode} options={[
+                    { value: "CASH", label: "Cash", icon: Banknote },
+                    { value: "BANK", label: "Bank", icon: Landmark },
+                    { value: "UPI", label: "UPI", icon: Smartphone },
+                    { value: "CHEQUE", label: "Cheque", icon: FilePenLine },
+                    { value: "OTHER", label: "Other", icon: Wallet },
+                  ]} />
                 </Field>
                 <Field label="Reference No.">
                   <Input value={rcvRef} onChange={setRcvRef} placeholder="Txn/Chq No." />

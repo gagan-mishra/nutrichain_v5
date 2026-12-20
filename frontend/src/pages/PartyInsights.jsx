@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import {
   ArrowDownRight,
   ArrowUpRight,
+  CalendarRange,
   Download,
   FileBarChart,
   Lightbulb,
@@ -20,6 +21,7 @@ import {
 } from "recharts";
 import { AppShell } from "../components/layout";
 import ComboBox from "../components/combobox";
+import Picker from "../components/picker";
 import { Card, glass } from "../components/primitives";
 import DataTable from "../components/table";
 import { useToast } from "../components/toast";
@@ -287,14 +289,8 @@ export default function PartyInsights() {
               </div>
               <div>
                 <label htmlFor="party-insights-period" className="mb-1 block text-[10px] font-semibold uppercase tracking-[0.12em] text-white/50">Report period</label>
-                <select
-                  id="party-insights-period"
-                  value={periodKey}
-                  onChange={(event) => setPeriodKey(event.target.value)}
-                  className="min-h-11 w-full rounded-xl border border-white/10 bg-white/5 px-3.5 text-sm text-white outline-none transition hover:bg-white/10 focus:ring-2 focus:ring-white/20"
-                >
-                  {periodOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </select>
+                <Picker id="party-insights-period" label="Report period" icon={CalendarRange}
+                  value={periodKey} onChange={setPeriodKey} options={periodOptions} />
               </div>
               <button
                 type="button"

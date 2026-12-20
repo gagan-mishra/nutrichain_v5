@@ -3,9 +3,10 @@ import { useEffect, useState } from "react";
 import { AppShell } from "../components/layout";
 import { useCtx } from "../state/context";
 import { api } from "../api";
-import { Card, Field, Input, glass } from "../components/primitives";
+import { Card, Field, Input } from "../components/primitives";
 import DataTable from "../components/table";
-import ComboBox from "../components/combobox";
+import Picker from "../components/picker";
+import { IndianRupee, Package, Scale, UsersRound } from "lucide-react";
 import { formatINR } from "../utils/format";
 
 export default function TopAnalytics(){
@@ -32,17 +33,17 @@ export default function TopAnalytics(){
         <Card title="Top Parties/Products">
           <div className="grid grid-cols-1 md:grid-cols-4 gap-3 mb-3">
             <Field label="Type">
-              <select value={type} onChange={e=>setType(e.target.value)} className={`w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-white/20 ${glass} bg-black/20`}>
-                <option value="party">Party</option>
-                <option value="product">Product</option>
-              </select>
+              <Picker label="Type" value={type} onChange={setType} options={[
+                { value: "party", label: "Party", icon: UsersRound },
+                { value: "product", label: "Product", icon: Package },
+              ]} />
             </Field>
             {type==='product' && (
               <Field label="Metric">
-                <select value={metric} onChange={e=>setMetric(e.target.value)} className={`w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-white/20 ${glass} bg-black/20`}>
-                  <option value="qty">Qty</option>
-                  <option value="value">Value</option>
-                </select>
+                <Picker label="Metric" value={metric} onChange={setMetric} options={[
+                  { value: "qty", label: "Qty", icon: Scale },
+                  { value: "value", label: "Value", icon: IndianRupee },
+                ]} />
               </Field>
             )}
             <Field label="Limit">

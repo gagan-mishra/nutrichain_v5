@@ -264,13 +264,29 @@ router.get('/aging', async (req, res) => {
   }
 });
 
+// Optional inclusive cutoff for comparing matching portions of two fiscal years.
+function salesCutoff(req, res, next) {
+  const date = req.query.as_of;
+  if (date === undefined) return next();
+  if (typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date) ||
+      !Number.isFinite(Date.parse(date)) || new Date(date).toISOString().slice(0, 10) !== date) {
+    return res.status(400).json({ error: 'Invalid as_of date. Use YYYY-MM-DD.' });
+  }
+  next();
+}
+
 // Sales aggregation by period (day or month), for the current or all accessible firms.
 // GET /reports/sales?group=day|month&scope=current_firm|all_firms
-router.get('/sales', async (req, res) => {
+// years=all&as_of=YYYY-MM-DD returns monthly quantities across fiscal years.
+router.get('/sales', salesCutoff, async (req, res) => {
   try {
     const firmId = req.ctx.firmId;
-    const fyId = req.ctx.fyId || null;
+    const allYears = req.query.years === 'all';
+    const fyId = allYears ? null : req.ctx.fyId;
     const group = (req.query.group || 'month').toLowerCase();
+    if (allYears && (group !== 'month' || !req.query.as_of)) {
+      return res.status(400).json({ error: 'All fiscal years requires monthly grouping and an as_of date.' });
+    }
     const fmt = group === 'day' ? '%Y-%m-%d' : '%Y-%m';
     const productId = req.query.product_id ? Number(req.query.product_id) : null;
     const scope = String(req.query.scope || 'current_firm').toLowerCase();
@@ -294,6 +310,27 @@ router.get('/sales', async (req, res) => {
     let where = `${firmWhere} AND c.deleted_at IS NULL`;
     if (fyId) { where += ' AND c.fiscal_year_id = ?'; params.push(fyId); }
     if (productId) { where += ' AND c.product_id = ?'; params.push(productId); }
+    if (req.query.as_of) { where += ' AND c.order_date <= ?'; params.push(req.query.as_of); }
+
+    if (allYears) {
+      // A second sum lets the chart split the in-progress month at the same
+      // day in every FY without sending daily data or querying each FY.
+      const [rows] = await pool.execute(`
+        SELECT c.fiscal_year_id AS fy_id, DATE_FORMAT(c.order_date, '%Y-%m') AS period,
+               SUM(COALESCE(c.max_qty, c.min_qty, 0)) AS total_qty,
+               SUM(CASE WHEN DAY(c.order_date) <= DAY(?)
+                        THEN COALESCE(c.max_qty, c.min_qty, 0) ELSE 0 END) AS qty_through_day
+          FROM contracts c
+         WHERE ${where}
+         GROUP BY c.fiscal_year_id, period
+         ORDER BY period ASC`, [req.query.as_of, ...params]);
+      return res.json(rows.map(row => ({
+        fy_id: row.fy_id,
+        period: row.period,
+        total_qty: Number(row.total_qty),
+        qty_through_day: Number(row.qty_through_day),
+      })));
+    }
 
     const sql = `
       SELECT DATE_FORMAT(c.order_date, '${fmt}') AS period,
@@ -321,7 +358,7 @@ router.get('/sales', async (req, res) => {
 
 // Firm-wise quantity totals for the selected FY across every accessible firm.
 // GET /reports/sales/firm-totals?product_id=optional
-router.get('/sales/firm-totals', async (req, res) => {
+router.get('/sales/firm-totals', salesCutoff, async (req, res) => {
   try {
     const fyId = req.ctx.fyId || null;
     const productId = req.query.product_id ? Number(req.query.product_id) : null;
@@ -336,6 +373,7 @@ router.get('/sales/firm-totals', async (req, res) => {
     let where = `c.firm_id IN (${firmIds.map(() => '?').join(',')}) AND c.deleted_at IS NULL`;
     if (fyId) { where += ' AND c.fiscal_year_id = ?'; params.push(fyId); }
     if (productId) { where += ' AND c.product_id = ?'; params.push(productId); }
+    if (req.query.as_of) { where += ' AND c.order_date <= ?'; params.push(req.query.as_of); }
 
     const [rows] = await pool.execute(
       `SELECT c.firm_id,

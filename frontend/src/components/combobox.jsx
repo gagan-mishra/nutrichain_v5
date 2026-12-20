@@ -1,12 +1,13 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { ChevronDown, Check } from "lucide-react";
+import { ChevronDown, Check, Search } from "lucide-react";
 import SearchBox from "./search-box";
 import { Popover } from "./popover";
 import { useMediaQuery } from "../hooks/use-media-query";
 
 export default function ComboBox({
-  value, onChange, options, placeholder = "Select…", emptyText = "No matches", onFocus, label,
+  value, onChange, options, placeholder = "Select…", emptyText = "No matches", onFocus, label, icon,
 }) {
+  const Icon = icon ?? Search;
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
@@ -79,24 +80,25 @@ export default function ComboBox({
             openSearch(event.key === "Backspace" ? "" : event.key);
           } else navigate(event);
         }}
-        className="field-trigger flex w-full items-center justify-between gap-2 rounded-xl border border-white/10 bg-white/5 px-3.5 text-sm backdrop-blur-sm transition hover:bg-white/10 focus:ring-2 focus:ring-white/20">
-        <span className={selected ? "truncate text-white" : "truncate text-white/60"}>{label && <span className="text-white/60">{label}: </span>}{selected?.label || placeholder}</span>
-        <ChevronDown size={16} className="shrink-0 opacity-80" />
+        title={selected?.label || placeholder} className="field-trigger picker-trigger">
+        <Icon size={16} aria-hidden="true" className="shrink-0 text-cyan-300" />
+        <span className={selected ? "truncate" : "truncate text-white/60"}>{label && <span className="text-white/60">{label}: </span>}{selected?.label || placeholder}</span>
+        <ChevronDown size={15} aria-hidden="true" className="picker-chevron" />
       </button>
       <Popover inline={inline} open={open} onClose={close} anchorRef={trigger} widthPx={null}>
-        <SearchBox inset className="mb-1" inputRef={search} value={query} role="combobox" aria-expanded="true" aria-controls={listId}
+        <SearchBox inset inputRef={search} value={query} role="combobox" aria-expanded="true" aria-controls={listId}
           aria-label={`Search: ${label || placeholder}`} aria-autocomplete="list"
           aria-activedescendant={active >= 0 ? `${listId}-${active}` : undefined}
           autoComplete="off" placeholder="Type to search…" onKeyDown={navigate}
           onChange={(event) => { setQuery(event.target.value); setActiveIndex(0); if (list.current) list.current.scrollTop = 0; }} />
         <ul ref={list} id={listId} role="listbox" aria-label={label || placeholder}
-          className="min-h-0 max-h-56 overflow-auto overscroll-contain">
+          className="context-menu-scrollbar min-h-0 max-h-56 space-y-1 overflow-auto overscroll-contain">
           {filtered.map((option, index) => (
             <li key={option.value} role="option" id={`${listId}-${index}`} aria-selected={option.value === value}>
               <button type="button" tabIndex={-1} onClick={() => choose(option)} onMouseEnter={() => setActiveIndex(index)}
-                className={`flex min-h-11 w-full items-center justify-between gap-2 rounded-lg px-3 py-2 text-left text-sm sm:min-h-0 ${index === active ? "bg-white/10" : ""}`}>
-                <span className="break-words">{option.label}</span>
-                {option.value === value && <Check size={16} className="shrink-0" />}
+                data-active={index === active} className="picker-option justify-between py-1.5">
+                <span className="min-w-0 [overflow-wrap:anywhere]">{option.label}</span>
+                {option.value === value && <Check size={14} aria-hidden="true" className="shrink-0" />}
               </button>
             </li>
           ))}

@@ -5,6 +5,9 @@ import { useCtx } from '../state/context'
 import { api } from '../api'
 import { Card, Field, glass } from '../components/primitives'
 import ComboBox from '../components/combobox'
+import Picker from '../components/picker'
+import { firmScopeOptions, groupingOptions } from '../components/report-options'
+import { CalendarDays, ChartLine, ChartNoAxesCombined, ChevronsUpDown, ShoppingCart, Store, UsersRound } from 'lucide-react'
 import PriceChart from '../components/price-chart'
 import { formatINR } from '../utils/format'
 
@@ -289,86 +292,42 @@ export default function Analytics() {
         <div className="h-4" />
 
         <Card title="Price Intelligence">
-          <div className="mb-3 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-12 gap-3">
-            <div className="xl:col-span-2">
-              <Field label="FY">
-                <select
-                  value={fy?.id ? String(fy.id) : ''}
-                  onChange={(e) => {
-                    const next = (fys || []).find((x) => String(x.id) === String(e.target.value))
-                    if (next) setFy(next)
-                  }}
-                  className={`w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-white/20 ${glass} bg-black/20`}
-                >
-                  {fys.map((x) => (
-                    <option key={x.id} value={String(x.id)}>
-                      {x.label}
-                    </option>
-                  ))}
-                </select>
-              </Field>
-            </div>
-
-            <div className="xl:col-span-2">
-              <Field label="Firm Scope">
-                <select
-                  value={firmScope}
-                  onChange={(e) => setFirmScope(e.target.value)}
-                  className={`w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-white/20 ${glass} bg-black/20`}
-                >
-                  <option value="current_firm">Current Firm</option>
-                  <option value="all_firms">All Firms</option>
-                </select>
-              </Field>
-            </div>
-
-            <div className="xl:col-span-2">
-              <Field label="Product">
-                <ComboBox value={productId} onChange={setProductId} options={products} placeholder="Select product" />
-              </Field>
-            </div>
-
-            <div className="xl:col-span-2">
-              <Field label="Party (optional)">
-                <ComboBox value={partyId} onChange={setPartyId} options={parties} placeholder="All parties" />
-              </Field>
-            </div>
-
-            <div className="xl:col-span-1">
-              <Field label="Role">
-                <select
-                  value={role}
-                  onChange={(e) => setRole(e.target.value)}
-                  disabled={!partyId}
-                  className={`w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-white/20 ${glass} bg-black/20 ${!partyId ? 'opacity-50 cursor-not-allowed' : ''}`}
-                >
-                  <option value="any">Any</option>
-                  <option value="seller">Seller</option>
-                  <option value="buyer">Buyer</option>
-                </select>
-              </Field>
-            </div>
-
-            <div className="xl:col-span-1">
-              <Field label="Group by">
-                <select value={group} onChange={(e) => setGroup(e.target.value)} className={`w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-white/20 ${glass} bg-black/20`}>
-                  <option value="day">Day</option>
-                  <option value="month">Month</option>
-                </select>
-              </Field>
-            </div>
-
-            <div className="xl:col-span-1">
-              <Field label="Series">
-                <select value={stat} onChange={(e) => setStat(e.target.value)} className={`w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-white/20 ${glass} bg-black/20`}>
-                  <option value="last">Close Price</option>
-                  <option value="avg">Weighted Avg Price</option>
-                  <option value="band">Range + Weighted Avg</option>
-                </select>
-              </Field>
-            </div>
-
-            <div className="xl:col-span-1 flex items-end">
+          <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-[1fr_1fr_1.35fr_1.35fr]">
+            <Field label="FY">
+              <Picker label="FY" icon={CalendarDays} placeholder="Select FY" value={String(fy?.id ?? '')}
+                options={fys.map(x => ({ value: String(x.id), label: x.label }))}
+                onChange={value => {
+                  const next = fys.find(x => String(x.id) === value)
+                  if (next) setFy(next)
+                }} />
+            </Field>
+            <Field label="Firm Scope">
+              <Picker label="Firm scope" value={firmScope} onChange={setFirmScope} options={firmScopeOptions} />
+            </Field>
+            <Field label="Product">
+              <ComboBox value={productId} onChange={setProductId} options={products} placeholder="Select product" />
+            </Field>
+            <Field label="Party (optional)">
+              <ComboBox value={partyId} onChange={setPartyId} options={parties} placeholder="All parties" />
+            </Field>
+            <Field label="Role">
+              <Picker label="Role" value={role} onChange={setRole} disabled={!partyId} options={[
+                { value: 'any', label: 'Any', icon: UsersRound },
+                { value: 'seller', label: 'Seller', icon: Store },
+                { value: 'buyer', label: 'Buyer', icon: ShoppingCart },
+              ]} />
+            </Field>
+            <Field label="Group by">
+              <Picker label="Group by" value={group} onChange={setGroup} options={groupingOptions} />
+            </Field>
+            <Field label="Series">
+              <Picker label="Series" value={stat} onChange={setStat} options={[
+                { value: 'last', label: 'Close Price', icon: ChartLine },
+                { value: 'avg', label: 'Weighted Avg Price', icon: ChartNoAxesCombined },
+                { value: 'band', label: 'Range + Weighted Avg', icon: ChevronsUpDown },
+              ]} />
+            </Field>
+            <div className="flex items-end">
               <button
                 onClick={() => {
                   setProductId(null)

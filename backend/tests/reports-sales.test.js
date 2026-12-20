@@ -16,6 +16,87 @@ describe('sales report firm scope', () => {
     jest.clearAllMocks();
   });
 
+  test('one monthly query covers all FYs without widening the authenticated firm scope', async () => {
+    pool.execute.mockResolvedValueOnce([[
+      { fy_id: 8, period: '2024-12', total_qty: '250.125', qty_through_day: '180.000' },
+      { fy_id: 3, period: '2025-12', total_qty: '214.000', qty_through_day: '214.000' },
+    ]]);
+    const token = jwt.sign({ id: 1, firmId: 2 }, process.env.JWT_SECRET);
+    const response = await request(app)
+      .get('/reports/sales?years=all&product_id=9&as_of=2025-12-20')
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Fy-Id', '3');
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual([
+      { fy_id: 8, period: '2024-12', total_qty: 250.125, qty_through_day: 180 },
+      { fy_id: 3, period: '2025-12', total_qty: 214, qty_through_day: 214 },
+    ]);
+    expect(pool.execute).toHaveBeenCalledTimes(1);
+    const [sql, params] = pool.execute.mock.calls[0];
+    expect(sql).toContain('c.firm_id = ? AND c.deleted_at IS NULL AND c.product_id = ? AND c.order_date <= ?');
+    expect(sql).toContain('GROUP BY c.fiscal_year_id, period');
+    expect(params).toEqual(['2025-12-20', 2, 9, '2025-12-20']);
+  });
+
+  test('all FYs and all firms still restricts the query to accessible firms', async () => {
+    pool.execute
+      .mockResolvedValueOnce([[{ c: 2 }]])
+      .mockResolvedValueOnce([[{ id: 6 }, { id: 9 }]])
+      .mockResolvedValueOnce([[]]);
+    const token = jwt.sign({ id: 1, firmId: 6 }, process.env.JWT_SECRET);
+    const response = await request(app)
+      .get('/reports/sales?years=all&scope=all_firms&as_of=2026-08-15')
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Fy-Id', '2');
+    expect(response.status).toBe(200);
+    expect(pool.execute).toHaveBeenLastCalledWith(
+      expect.stringContaining('c.firm_id IN (?,?)'), ['2026-08-15', 6, 9, '2026-08-15'],
+    );
+  });
+
+  test('limits the selected firm and FY to sales through the inclusive cutoff', async () => {
+    pool.execute.mockResolvedValueOnce([[]]);
+    const token = jwt.sign({ id: 1, firmId: 8 }, process.env.JWT_SECRET);
+    const response = await request(app)
+      .get('/reports/sales?group=month&product_id=4&as_of=2025-06-15')
+      .set('Authorization', `Bearer ${token}`)
+      .set('X-Fy-Id', '32');
+
+    expect(response.status).toBe(200);
+    expect(pool.execute).toHaveBeenCalledWith(
+      expect.stringContaining('c.firm_id = ? AND c.deleted_at IS NULL AND c.fiscal_year_id = ? AND c.product_id = ? AND c.order_date <= ?'),
+      [8, 32, 4, '2025-06-15'],
+    );
+  });
+
+  test.each(['/reports/sales', '/reports/sales/firm-totals'])(
+    'uses the same cutoff and accessible firms for %s', async path => {
+      pool.execute
+        .mockResolvedValueOnce([[{ c: 2 }]])
+        .mockResolvedValueOnce([[{ id: 2, name: 'A' }, { id: 7, name: 'B' }]])
+        .mockResolvedValueOnce([[]]);
+      const token = jwt.sign({ id: 1, firmId: 2 }, process.env.JWT_SECRET);
+      const response = await request(app)
+        .get(path + '?scope=all_firms&product_id=9&as_of=2024-02-29')
+        .set('Authorization', `Bearer ${token}`)
+        .set('X-Fy-Id', '13');
+
+      expect(response.status).toBe(200);
+      expect(pool.execute).toHaveBeenLastCalledWith(
+        expect.stringContaining('c.order_date <= ?'), [2, 7, 13, 9, '2024-02-29'],
+      );
+    },
+  );
+
+  test('rejects an invalid sales cutoff without querying the database', async () => {
+    const token = jwt.sign({ id: 1, firmId: 1 }, process.env.JWT_SECRET);
+    const response = await request(app)
+      .get('/reports/sales?as_of=2025-02-29')
+      .set('Authorization', `Bearer ${token}`);
+    expect(response.status).toBe(400);
+    expect(pool.execute).not.toHaveBeenCalled();
+  });
+
   test('aggregates each contract once across all accessible firms', async () => {
     pool.execute
       .mockResolvedValueOnce([[{ c: 0 }]])

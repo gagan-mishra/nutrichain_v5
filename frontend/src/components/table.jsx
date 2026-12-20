@@ -173,7 +173,7 @@ export default function DataTable({
       <div className="mb-3 space-y-2 text-white">
         {displayRows.length > 1 && sortable.length > 0 && (
           <div className="toolbar-field grid w-full grid-cols-[minmax(0,1fr)_var(--field-height)] items-center gap-2 text-sm">
-            <ComboBox label="Sort by" placeholder="Default order" value={activeSortCol?.key || ""}
+            <ComboBox icon={ArrowUpDown} label="Sort by" placeholder="Default order" value={activeSortCol?.key || ""}
               options={[{ value: "", label: "Default order" }, ...sortable.map(col => ({ value: col.key, label: col.label }))]}
               onChange={key => setSortBy({ key: key || null, dir: "asc" })} />
             <button type="button" disabled={!activeSortCol} className="grid size-(--field-height) place-items-center rounded-xl border border-white/10 bg-white/5 hover:enabled:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/25 disabled:opacity-40"

@@ -103,7 +103,7 @@ export default function Login() {
           Username
         </label>
         <input
-          className="mt-1 w-full rounded-lg px-3 py-2 text-sm bg-black/30 border border-white/10 text-white outline-none focus:ring-2 focus:ring-white/20"
+          className="mt-1 w-full rounded-lg px-3 py-2 text-sm bg-black/30 border border-white/10 text-white"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           autoFocus

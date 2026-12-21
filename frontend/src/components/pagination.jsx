@@ -56,7 +56,7 @@ export default function Pagination({
                 onChange={(e) => setJump(e.target.value.replace(/[^\d]/g, ""))}
                 onBlur={() => goTo(jump)}
                 onKeyDown={(e) => { if (e.key === "Enter") goTo(jump); }}
-                className="w-11 rounded-lg border border-white/15 bg-white/5 px-1 text-center text-xs text-white outline-none focus:border-white/40 md:w-14"
+                className="w-11 rounded-lg border border-white/15 bg-white/5 px-1 text-center text-xs text-white md:w-14"
                 inputMode="numeric"
                 aria-label="Go to page"
               />

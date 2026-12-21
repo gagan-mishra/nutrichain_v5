@@ -65,17 +65,17 @@ export default function ChangePasswordDialog({ open, onClose }) {
               <div>
                 <label className="block text-xs text-white/70 mb-1">Current Password</label>
                 <input type="password" value={currentPassword} onChange={e=>setCurrentPassword(e.target.value)}
-                       className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 outline-none focus:ring-2 focus:ring-white/20" />
+                       className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2" />
               </div>
               <div>
                 <label className="block text-xs text-white/70 mb-1">New Password</label>
                 <input type="password" value={newPassword} onChange={e=>setNewPassword(e.target.value)}
-                       className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 outline-none focus:ring-2 focus:ring-white/20" />
+                       className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2" />
               </div>
               <div>
                 <label className="block text-xs text-white/70 mb-1">Confirm New Password</label>
                 <input type="password" value={confirmPassword} onChange={e=>setConfirmPassword(e.target.value)}
-                       className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2 outline-none focus:ring-2 focus:ring-white/20" />
+                       className="w-full rounded-lg bg-white/5 border border-white/10 px-3 py-2" />
               </div>
             </div>
             <div className="mt-5 flex justify-end gap-2">

@@ -260,7 +260,7 @@ export default function PartyLedger() {
               type="date"
               value={from}
               onChange={(e) => setFrom(e.target.value)}
-              className={`w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-white/20 ${glass} bg-black/20`}
+              className={`w-full rounded-lg px-3 py-2 text-sm ${glass} bg-black/20`}
             />
           </div>
           <div className="lg:col-span-2">
@@ -269,7 +269,7 @@ export default function PartyLedger() {
               type="date"
               value={to}
               onChange={(e) => setTo(e.target.value)}
-              className={`w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-white/20 ${glass} bg-black/20`}
+              className={`w-full rounded-lg px-3 py-2 text-sm ${glass} bg-black/20`}
             />
           </div>
           <div className="lg:col-span-2">
@@ -278,7 +278,7 @@ export default function PartyLedger() {
               type="date"
               value={asOf}
               onChange={(e) => setAsOf(e.target.value)}
-              className={`w-full rounded-lg px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-white/20 ${glass} bg-black/20`}
+              className={`w-full rounded-lg px-3 py-2 text-sm ${glass} bg-black/20`}
               title="As Of date (receipts up to this date are included)"
             />
           </div>

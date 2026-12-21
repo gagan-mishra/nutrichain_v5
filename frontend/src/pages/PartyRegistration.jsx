@@ -607,7 +607,7 @@ function PartyForm({ draft, setDraft, isEditing }) {
               />
             </Field>
             <Field label="Role">
-              <div className="flex min-h-(--field-height) flex-wrap items-center gap-x-4 gap-y-2 rounded-lg px-3 py-2 bg-white/5 border border-white/10">
+              <div className="field-group flex min-h-(--field-height) flex-wrap items-center gap-x-4 gap-y-2 rounded-lg px-3 py-2 bg-white/5 border border-white/10">
                 {["SELLER", "BUYER", "BOTH"].map((r) => (
                   <label key={r} className="flex items-center gap-2 text-sm">
                     <input
@@ -673,7 +673,7 @@ function PartyForm({ draft, setDraft, isEditing }) {
               />
             </Field>
             <Field label="GST Type">
-              <div className="flex min-h-(--field-height) flex-wrap items-center gap-x-4 gap-y-2 rounded-lg px-3 py-2 bg-white/5 border border-white/10">
+              <div className="field-group flex min-h-(--field-height) flex-wrap items-center gap-x-4 gap-y-2 rounded-lg px-3 py-2 bg-white/5 border border-white/10">
                 <label className="flex items-center gap-2 text-sm">
                   <input
                     type="radio"

@@ -35,6 +35,14 @@ function difference(qty, priorQty) {
   return { change, percent: priorQty > 0 ? change / priorQty * 100 : null };
 }
 
+function benchmark(history, current, quantity) {
+  if (!history.length) return { average: null, change: null, percent: null };
+  const average = history.reduce((sum, row) => sum + quantity(row), 0) / history.length;
+  const actual = current ? quantity(current) : null;
+  const change = actual == null ? null : actual - average;
+  return { average, change, percent: change != null && average > 0 ? change / average * 100 : null };
+}
+
 // Month 0 is the first month of the FY. A null quantity is a period that
 // hasn't started; zero means the period elapsed without any matching sales.
 export function fiscalTrend(years, sales, today, monthIndex = null) {
@@ -45,6 +53,7 @@ export function fiscalTrend(years, sales, today, monthIndex = null) {
   const monthComplete = day === new Date(Date.UTC(year, month, 0)).getUTCDate();
   const cutoff = active ? (year - Number(active.startDate.slice(0, 4))) * 12
     + month - Number(active.startDate.slice(5, 7)) : null;
+  const partialMonth = monthComplete ? null : cutoff;
   const byPeriod = new Map(sales.map(row => [row.fy_id + ":" + row.period, row]));
   const rows = started.map(fy => {
     const [firstYear, firstMonth] = fy.startDate.split("-").map(Number);
@@ -53,24 +62,29 @@ export function fiscalTrend(years, sales, today, monthIndex = null) {
       if (period > today.slice(0, 7)) return { period, qty: null, matched: null };
       const sale = byPeriod.get(fy.id + ":" + period);
       const qty = Number(sale?.total_qty ?? 0);
-      let matched = qty;
-      if (cutoff != null && index === cutoff && !monthComplete) {
-        matched = Number(sale?.qty_through_day ?? 0);
-      } else if (cutoff != null && index > cutoff && monthIndex == null) {
-        matched = 0;
-      }
+      // Keep later months available for seasonal averages, but not the YTD sum.
+      const matched = index === partialMonth ? Number(sale?.qty_through_day ?? 0) : qty;
       return { period, qty, matched };
     });
     const qty = monthIndex == null
       ? months.reduce((sum, entry) => sum + (entry.qty ?? 0), 0) : months[monthIndex].qty;
     const matched = monthIndex == null
-      ? months.reduce((sum, entry) => sum + (entry.matched ?? 0), 0) : months[monthIndex].matched;
+      ? months.slice(0, (cutoff ?? 11) + 1).reduce((sum, entry) => sum + entry.matched, 0)
+      : months[monthIndex].matched;
     return { id: fy.id, label: fy.label, start: fy.startDate.slice(0, 10), months, qty, matched };
   });
   const partial = cutoff != null && (monthIndex == null
     ? cutoff < 11 || !monthComplete : monthIndex === cutoff && !monthComplete);
+  const current = rows.find(row => row.id === active?.id);
+  const history = rows.filter(row => row !== current);
   return {
     partial,
+    partialMonth,
+    currentLabel: current?.label,
+    historyCount: history.length,
+    periodBenchmark: benchmark(history, current, row => row.matched),
+    monthlyBenchmarks: Array.from({ length: 12 }, (_, i) =>
+      benchmark(history, current, row => row.months[i].matched)),
     rows: rows.map((row, i) => {
       const prior = rows[i - 1];
       const adjacent = prior && prior.start === oneYearEarlier(row.start);

@@ -40,6 +40,40 @@ test("selecting a month matches January across FYs without treating an upcoming 
   assert.equal(mar.rows[2].change, null);
 });
 
+test("historical averages use prior FYs only, including zeros and matching the current day", () => {
+  const result = fiscalTrend(years, sales, "2025-01-12");
+  assert.equal(result.historyCount, 2);
+  assert.equal(result.partialMonth, 9);
+  assert.deepEqual(result.periodBenchmark, { average: 60, change: 29, percent: 29 / 60 * 100 });
+  assert.deepEqual(result.monthlyBenchmarks[0], { average: 35, change: -21, percent: -60 });
+  // January in the prior FY had 100 total, but only 50 through the 12th.
+  assert.deepEqual(result.monthlyBenchmarks[9], { average: 25, change: 50, percent: 200 });
+  assert.deepEqual(result.monthlyBenchmarks[11], { average: 12.5, change: null, percent: null });
+  for (const index of [0, 9, 11]) {
+    const month = fiscalTrend(years, sales, "2025-01-12", index);
+    assert.deepEqual(month.periodBenchmark, result.monthlyBenchmarks[index]);
+    assert.deepEqual(month.monthlyBenchmarks, result.monthlyBenchmarks);
+  }
+});
+
+test("a first FY, a zero average and no active FY do not invent percentage comparisons", () => {
+  const first = fiscalTrend([selected], sales, "2025-01-12");
+  assert.equal(first.historyCount, 0);
+  assert.deepEqual(first.periodBenchmark, { average: null, change: null, percent: null });
+  const zero = fiscalTrend([older, selected], sales, "2025-01-12", 9);
+  assert.deepEqual(zero.periodBenchmark, { average: 0, change: 75, percent: null });
+  const past = fiscalTrend([previous, older], sales, "2025-01-12");
+  assert.deepEqual(past.periodBenchmark, { average: 97.5, change: null, percent: null });
+});
+
+test("a completed February includes the entire historical leap month in the benchmark", () => {
+  const result = fiscalTrend(years, [
+    { fy_id: 18, period: "2024-02", total_qty: 10, qty_through_day: 4 },
+  ], "2025-02-28", 10);
+  assert.equal(result.partialMonth, null);
+  assert.deepEqual(result.periodBenchmark, { average: 5, change: -5, percent: -100 });
+});
+
 test("completed periods include leap days and missing FYs do not create false YoY comparisons", () => {
   const leap = fiscalTrend(years, [
     { fy_id: 18, period: "2024-02", total_qty: 10, qty_through_day: 4 },

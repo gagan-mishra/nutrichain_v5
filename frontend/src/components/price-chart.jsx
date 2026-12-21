@@ -1,4 +1,4 @@
-import { useMemo, useState, useSyncExternalStore } from 'react'
+import { useMemo, useRef, useState, useSyncExternalStore } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import {
   ResponsiveContainer,
@@ -10,12 +10,17 @@ import {
   Tooltip,
   Area,
   Bar,
+  ReferenceDot,
   ReferenceLine,
+  usePlotArea,
   Legend,
 } from 'recharts'
 import { formatINR } from '../utils/format'
+import { nearestPosition, plotIndex, trendIndices } from '../utils/trend-selection'
 
 const qtyFmt = new Intl.NumberFormat('en-IN', { maximumFractionDigits: 2 })
+const monthTick = new Intl.DateTimeFormat('en-IN', { month: 'short', year: '2-digit', timeZone: 'UTC' })
+const dayTick = new Intl.DateTimeFormat('en-IN', { day: '2-digit', month: 'short', timeZone: 'UTC' })
 const phoneWidth = window.matchMedia('(max-width: 767px)')
 function subscribeWidth(listener) {
   phoneWidth.addEventListener('change', listener)
@@ -44,12 +49,12 @@ function shortPeriodLabel(value) {
   if (/^\d{4}-\d{2}$/.test(s)) {
     const [yy, mm] = s.split('-').map(Number)
     const d = new Date(Date.UTC(yy, mm - 1, 1))
-    return d.toLocaleString('en-IN', { month: 'short', year: '2-digit', timeZone: 'UTC' })
+    return monthTick.format(d)
   }
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) {
     const [yy, mm, dd] = s.split('-').map(Number)
     const d = new Date(Date.UTC(yy, mm - 1, dd))
-    return d.toLocaleString('en-IN', { day: '2-digit', month: 'short', timeZone: 'UTC' })
+    return dayTick.format(d)
   }
   return s
 }
@@ -268,15 +273,59 @@ export default function PriceChart({ data = [], height = 320, yLabel = 'Price', 
   )
 }
 
+function TrendTouchLayer({ onPick }) {
+  const plot = usePlotArea()
+  const drag = useRef(null)
+  if (!plot?.width || !plot.height) return null
+
+  function start(event) {
+    if (!event.isPrimary || event.button !== 0) return
+    const { left, width } = event.currentTarget.getBoundingClientRect()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    drag.current = { id: event.pointerId, x: event.clientX, y: event.clientY, left, width }
+  }
+
+  function track(event) {
+    const gesture = drag.current
+    if (gesture?.id !== event.pointerId) return
+    const end = event.type === 'pointerup'
+    if (!gesture.horizontal) {
+      // Wait for intent so scrolling past the chart doesn't change the selection.
+      const dx = Math.abs(event.clientX - gesture.x)
+      const dy = Math.abs(event.clientY - gesture.y)
+      if (dy > dx && dy > 5) {
+        drag.current = null
+        return
+      }
+      if (dx < 5 && !end) return
+      gesture.horizontal = true
+    }
+    onPick((event.clientX - gesture.left) / gesture.width)
+    if (end) drag.current = null
+  }
+
+  return (
+    <rect {...plot} fill="transparent" aria-hidden="true" className="cursor-crosshair"
+      onPointerDown={start} onPointerMove={track} onPointerUp={track}
+      onLostPointerCapture={() => { drag.current = null }} />
+  )
+}
+
 function PhoneTrend({ rows, band, yLabel, domain, hasQty }) {
   const [metric, setMetric] = useState('price')
   const [period, setPeriod] = useState(null)
   const quantity = hasQty && metric === 'qty'
   const priceKey = band ? 'avg' : 'value'
-  const picked = rows.findIndex((r) => r.label === period)
-  const index = picked >= 0 ? picked : Math.max(0, rows.findLastIndex((r) => r[priceKey] != null))
+  const prices = useMemo(() => trendIndices(rows, priceKey), [rows, priceKey])
+  const indices = useMemo(() => quantity ? trendIndices(rows, null) : prices, [rows, quantity, prices])
+  const picked = period == null ? -1 : rows.findIndex((r) => r.label === period)
+  const position = nearestPosition(indices, picked < 0 ? prices.at(-1) ?? 0 : picked)
+  const index = indices[position] ?? 0
   const row = rows[index]
-  const price = row[priceKey]
+  const price = toNum(row[priceKey])
+  function select(next) {
+    if (next >= 0 && next < indices.length && next !== position) setPeriod(rows[indices[next]].label)
+  }
   const series = quantity ? 'Traded quantity' : band ? 'Weighted average' : yLabel
   const color = quantity ? '#34d399' : band ? '#facc15' : '#7dd3fc'
   const stepClass = 'inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-slate-200 hover:bg-white/5 disabled:opacity-25'
@@ -299,16 +348,17 @@ function PhoneTrend({ rows, band, yLabel, domain, hasQty }) {
       <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-3 pb-2 pt-1 text-xs text-slate-300">
         <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-0.5 w-3" style={{ background: color }} />{series}{!quantity && ' (INR)'}</span>
         {band && !quantity && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="h-2 w-3 rounded-sm bg-emerald-400/40" />Low to high</span>}
+        {indices.length > 1 && <span className="ml-auto text-[11px] text-slate-400">Tap or slide</span>}
       </div>
       <ResponsiveContainer width="100%" height={212}>
         <ComposedChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: 2 }}
-          onClick={({ activeLabel }) => { if (activeLabel != null) setPeriod(activeLabel) }}>
+          className="[&_.recharts-surface]:outline-0 [&_.recharts-surface:focus-visible]:outline-2 [&_.recharts-surface:focus-visible]:outline-cyan-300/60"
+          style={{ touchAction: 'pan-y pinch-zoom', userSelect: 'none' }}>
           <CartesianGrid vertical={false} stroke="rgba(148,163,184,0.16)" strokeDasharray="3 4" />
           <XAxis dataKey="label" tickFormatter={shortPeriodLabel} minTickGap={20} interval="preserveStartEnd"
             tick={{ fontSize: 11, fill: '#cbd5e1' }} tickMargin={7} axisLine={false} tickLine={false} />
           <YAxis width="auto" domain={quantity ? [0, 'auto'] : domain} tickCount={4} tickFormatter={formatQty}
             tick={{ fontSize: 11, fill: '#cbd5e1' }} axisLine={false} tickLine={false} />
-          <Tooltip trigger="click" cursor={false} content={() => null} />
           {quantity ? (
             <Bar dataKey="qty" maxBarSize={24} fill={color} radius={[3, 3, 0, 0]} isAnimationActive={false} />
           ) : (
@@ -318,12 +368,19 @@ function PhoneTrend({ rows, band, yLabel, domain, hasQty }) {
                 activeDot={false} isAnimationActive={false} />
             </>
           )}
-          <ReferenceLine x={row.label} stroke="rgba(226,232,240,0.55)" strokeDasharray="3 4" />
+          <ReferenceLine x={row.label} stroke={color} strokeOpacity={0.7} strokeDasharray="3 4" />
+          {!quantity && price != null && (
+            <>
+              <ReferenceLine y={price} stroke={color} strokeOpacity={0.4} strokeDasharray="3 4" />
+              <ReferenceDot x={row.label} y={price} r={5} fill={color} stroke="#0f172a" strokeWidth={2} />
+            </>
+          )}
+          <TrendTouchLayer onPick={fraction => select(nearestPosition(indices, plotIndex(fraction, rows.length, quantity)))} />
         </ComposedChart>
       </ResponsiveContainer>
       <div className="flex items-center justify-between gap-1 border-t border-white/10 px-1 py-1.5">
-        <button type="button" aria-label="Previous period" className={stepClass} disabled={index === 0}
-          onClick={() => setPeriod(rows[index - 1].label)}><ChevronLeft size={18} /></button>
+        <button type="button" aria-label="Previous period" className={stepClass} disabled={position <= 0}
+          onClick={() => select(position - 1)}><ChevronLeft size={18} /></button>
         <div aria-live="polite" aria-atomic="true" className="min-w-0 text-center">
           <div className="text-xs text-slate-400">{longPeriodLabel(row.label)}</div>
           <div className="mt-0.5 text-lg font-semibold tabular-nums" style={{ color }}>
@@ -331,8 +388,8 @@ function PhoneTrend({ rows, band, yLabel, domain, hasQty }) {
           </div>
           {!quantity && band && row.range && <div className="text-xs text-slate-300">Low {formatINR(row.min)} / High {formatINR(row.max)}</div>}
         </div>
-        <button type="button" aria-label="Next period" className={stepClass} disabled={index === rows.length - 1}
-          onClick={() => setPeriod(rows[index + 1].label)}><ChevronRight size={18} /></button>
+        <button type="button" aria-label="Next period" className={stepClass} disabled={position >= indices.length - 1}
+          onClick={() => select(position + 1)}><ChevronRight size={18} /></button>
       </div>
     </section>
   )

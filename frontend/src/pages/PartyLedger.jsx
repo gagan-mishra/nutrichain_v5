@@ -3,7 +3,7 @@ import SearchBox from "../components/search-box";
 import { AppShell } from "../components/layout";
 import { useCtx } from "../state/context";
 import { api } from "../api";
-import { Card, glass } from "../components/primitives";
+import { Card, Input, glass } from "../components/primitives";
 import ComboBox from "../components/combobox";
 import DataTable from "../components/table";
 import Pagination from "../components/pagination";
@@ -244,8 +244,8 @@ export default function PartyLedger() {
       setActiveKey={() => {}}
     >
       <div className="text-white">
-        <div className="mb-3 grid grid-cols-1 gap-2 lg:grid-cols-12">
-          <div className="lg:col-span-3">
+        <div className="mb-3 grid grid-cols-1 items-end gap-2 sm:grid-cols-2 md:grid-cols-4 xl:grid-cols-12">
+          <div className="xl:col-span-3">
             <div className="mb-1 text-[11px] uppercase tracking-wide text-white/60">Party</div>
             <ComboBox
               value={partyId}
@@ -254,36 +254,20 @@ export default function PartyLedger() {
               placeholder="Select party"
             />
           </div>
-          <div className="lg:col-span-2">
+          <div className="xl:col-span-2">
             <div className="mb-1 text-[11px] uppercase tracking-wide text-white/60">From (Bill Date)</div>
-            <input
-              type="date"
-              value={from}
-              onChange={(e) => setFrom(e.target.value)}
-              className={`w-full rounded-lg px-3 py-2 text-sm ${glass} bg-black/20`}
-            />
+            <Input type="date" aria-label="From (bill date)" value={from} onChange={setFrom} />
           </div>
-          <div className="lg:col-span-2">
+          <div className="xl:col-span-2">
             <div className="mb-1 text-[11px] uppercase tracking-wide text-white/60">To (Bill Date)</div>
-            <input
-              type="date"
-              value={to}
-              onChange={(e) => setTo(e.target.value)}
-              className={`w-full rounded-lg px-3 py-2 text-sm ${glass} bg-black/20`}
-            />
+            <Input type="date" aria-label="To (bill date)" value={to} onChange={setTo} />
           </div>
-          <div className="lg:col-span-2">
+          <div className="xl:col-span-2">
             <div className="mb-1 text-[11px] uppercase tracking-wide text-white/60">As Of (Payments Till)</div>
-            <input
-              type="date"
-              value={asOf}
-              onChange={(e) => setAsOf(e.target.value)}
-              className={`w-full rounded-lg px-3 py-2 text-sm ${glass} bg-black/20`}
-              title="As Of date (receipts up to this date are included)"
-            />
+            <Input type="date" aria-label="As of (payments till)" value={asOf} onChange={setAsOf}
+              title="As Of date (receipts up to this date are included)" />
           </div>
-          <div className="lg:col-span-1">
-            <div className="mb-1 text-[11px] uppercase tracking-wide text-transparent select-none">Action</div>
+          <div>
             <button
               onClick={() => setAsOf(toYMD(new Date()))}
               className={`w-full inline-flex items-center justify-center gap-2 rounded-lg px-3 py-2 text-sm border border-white/15 ${glass} bg-black/20 hover:bg-white/10`}
@@ -292,8 +276,7 @@ export default function PartyLedger() {
               Today
             </button>
           </div>
-          <div className="lg:col-span-2">
-            <div className="mb-1 text-[11px] uppercase tracking-wide text-transparent select-none">Action</div>
+          <div className="xl:col-span-2">
             <button
               onClick={loadLedger}
               disabled={loading}
@@ -302,7 +285,7 @@ export default function PartyLedger() {
               <RefreshCw size={16} /> {loading ? "Loading..." : "Load Ledger"}
             </button>
           </div>
-          <div className="lg:col-span-2">
+          <div className="xl:col-span-2">
             <button
               onClick={downloadPdf}
               disabled={downloading || !payload?.rows?.length}

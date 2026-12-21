@@ -19,6 +19,9 @@
 
 .field-shell > :where(svg, button, span) { flex-shrink: 0; }
 
+/* Replace only the desktop calendar icon; keep the editable date segments. */
+.custom-date-input::-webkit-calendar-picker-indicator { display: none; }
+
 /* Keep native history controls and autofill previews on the dark color scheme. */
 input[list], :is(input, textarea):is(:autofill, :-webkit-autofill) {
   color-scheme: dark;

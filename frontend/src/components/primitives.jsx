@@ -1,4 +1,5 @@
 import React from 'react'
+import DateInput from './date-input'
 export const glass = "bg-white/5 backdrop-blur border border-white/10"
 
 export function Field({ label, help, children, full }) {
@@ -11,6 +12,10 @@ export function Field({ label, help, children, full }) {
   )
 }
 export function Input({ type="text", value, onChange, placeholder, name, autoComplete, id, ...rest }) {
+  if (type === "date") {
+    return <DateInput id={id} name={name} autoComplete={autoComplete} placeholder={placeholder}
+      value={value} onChange={onChange} {...rest} />
+  }
   return (
     <input type={type} id={id} name={name} autoComplete={autoComplete} className={`w-full rounded-lg px-3 py-2 text-sm ${glass} bg-black/20`} placeholder={placeholder} value={value ?? ""} onChange={e=>onChange(e.target.value)} {...rest} />
   )

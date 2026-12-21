@@ -64,7 +64,7 @@ export default function ReportsTransactions(){
     <AppShell firm={firm} fy={fy} firms={firms} fys={fys} setFirm={setFirm} setFy={setFy} activeKey="transaction-report" setActiveKey={()=>{}}>
       <div className="text-white">
         <Card title="Filters">
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-4 xl:grid-cols-5">
             <Field label="Party">
               <ComboBox value={partyId} onChange={setPartyId} options={parties} placeholder="All parties" />
             </Field>
